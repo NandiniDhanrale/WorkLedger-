@@ -1,0 +1,45 @@
+# Portfolio-only deployment. Both resources use free-tier compute.
+services:
+  - type: web
+    name: workledger-portfolio
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: off
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod,portfolio
+      - key: SERVER_PORT
+        value: "8080"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=50.0 -XX:InitialRAMPercentage=15.0 -XX:ActiveProcessorCount=2 -Xss512k"
+      - key: WL_RENDER_DB_URL
+        fromDatabase:
+          name: workledger-portfolio-db
+          property: connectionString
+      - key: WL_DATABASE_USERNAME
+        fromDatabase:
+          name: workledger-portfolio-db
+          property: user
+      - key: WL_DATABASE_PASSWORD
+        fromDatabase:
+          name: workledger-portfolio-db
+          property: password
+      - key: WL_ADMIN_PASSWORD
+        generateValue: true
+      - key: WL_MANAGER_PASSWORD
+        generateValue: true
+      - key: WL_EMPLOYEE_PASSWORD
+        generateValue: true
+
+databases:
+  - name: workledger-portfolio-db
+    plan: free
+    region: singapore
+    databaseName: workledger
+    user: workledger
+    postgresMajorVersion: "14"
+    ipAllowList: []
