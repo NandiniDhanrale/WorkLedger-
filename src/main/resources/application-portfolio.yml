@@ -1,0 +1,22 @@
+# Hosted portfolio demo: synthetic seed records only, with generated secrets.
+# Activate after prod (SPRING_PROFILES_ACTIVE=prod,portfolio).
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 0
+  thymeleaf:
+    cache: true
+
+server:
+  tomcat:
+    threads:
+      max: 25
+      min-spare: 2
+
+workledger:
+  demo-data:
+    enabled: true
+    admin-password: ${WL_ADMIN_PASSWORD}
+    manager-password: ${WL_MANAGER_PASSWORD}
+    employee-password: ${WL_EMPLOYEE_PASSWORD}
