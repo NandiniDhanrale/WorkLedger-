@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Team dashboard')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Team dashboard</h1>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Team size</div>
+                        <div class="wl-stat-value" th:text="${dash.teamSize}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Present today</div>
+                        <div class="wl-stat-value" th:text="${dash.presentToday}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Pending timesheets</div>
+                        <div class="wl-stat-value" th:text="${dash.pendingTimesheets.size()}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Pending leave requests</div>
+                        <div class="wl-stat-value" th:text="${dash.pendingLeaveRequests.size()}">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="wl-card mb-3">
+                        <h2 class="mb-3">Team working hours this week</h2>
+                        <div style="height: 260px;" th:if="${!dash.chartLabels.isEmpty()}">
+                            <canvas id="teamHoursChart" aria-label="Team working hours chart"></canvas>
+                        </div>
+                        <div class="wl-empty" th:if="${dash.chartLabels.isEmpty()}">No completed attendance this week.</div>
+                    </div>
+                    <div class="wl-card">
+                        <h2 class="mb-3">Today's team attendance</h2>
+                        <table class="table table-sm" th:if="${!dash.todayTeamAttendance.isEmpty()}">
+                            <thead><tr><th>Employee</th><th>In</th><th>Out</th><th>Status</th></tr></thead>
+                            <tbody>
+                            <tr th:each="a : ${dash.todayTeamAttendance}">
+                                <td th:text="${a.employee.fullName}">Name</td>
+                                <td th:text="${@timeFmt.time(a.clockInAt)}">09:00</td>
+                                <td th:text="${a.clockOutAt != null} ? ${@timeFmt.time(a.clockOutAt)} : '—'">—</td>
+                                <td><span th:replace="~{fragments/layout :: badge(${a.status})}"></span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="wl-empty" th:if="${dash.todayTeamAttendance.isEmpty()}">Nobody has clocked in yet today.</div>
+                        <a class="btn btn-link btn-sm px-0" th:href="@{/manager/team}">Team attendance details →</a>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="wl-card">
+                        <h2 class="mb-3">Approval queue</h2>
+                        <div th:if="${dash.pendingTimesheets.isEmpty() and dash.pendingLeaveRequests.isEmpty()}"
+                             class="wl-empty">Nothing awaiting your review.</div>
+                        <ul class="list-group list-group-flush" th:if="${!dash.pendingTimesheets.isEmpty()}">
+                            <li class="list-group-item px-0" th:each="t : ${dash.pendingTimesheets}">
+                                <a th:href="@{/manager/timesheets/{id}(id=${t.id})}">
+                                    <span th:text="${t.employee.fullName}">Employee</span>
+                                    — week of <span th:text="${t.weekStartDate}">Mon</span>
+                                </a>
+                                <span class="wl-badge wl-badge-submitted float-end">Timesheet</span>
+                            </li>
+                        </ul>
+                        <ul class="list-group list-group-flush" th:if="${!dash.pendingLeaveRequests.isEmpty()}">
+                            <li class="list-group-item px-0" th:each="l : ${dash.pendingLeaveRequests}">
+                                <a th:href="@{/manager/leaves}">
+                                    <span th:text="${l.employee.fullName}">Employee</span>
+                                    — <span th:text="${l.leaveType}">ANNUAL</span>
+                                    (<span th:text="${l.requestedDays}">n</span> days)
+                                </a>
+                                <span class="wl-badge wl-badge-pending float-end">Leave</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', () => {
+        renderHoursChart('teamHoursChart',
+            [[${dash.chartLabels}]], [[${dash.chartMinutes}]], 'Hours this week');
+    });
+</script>
+</body>
+</html>

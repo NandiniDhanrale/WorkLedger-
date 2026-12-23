@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Reports')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Monthly reports</h1>
+            <p class="wl-muted">
+                Figures aggregate approved timesheet entries stored per work date, so weeks spanning a month
+                boundary contribute only their in-month days. WorkLedger does not calculate legally compliant
+                payroll, taxation, or salary deductions.
+            </p>
+
+            <div class="wl-card mb-3">
+                <form method="get" th:action="@{/admin/reports}" class="row g-2 align-items-end">
+                    <div class="col-auto">
+                        <label for="year" class="form-label">Year</label>
+                        <input type="number" class="form-control" id="year" name="year" th:value="${selectedYear}" min="2020" max="2100">
+                    </div>
+                    <div class="col-auto">
+                        <label for="month" class="form-label">Month</label>
+                        <input type="number" class="form-control" id="month" name="month" th:value="${selectedMonth}" min="1" max="12">
+                    </div>
+                    <div class="col-auto">
+                        <label for="departmentId" class="form-label">Department</label>
+                        <select class="form-select" id="departmentId" name="departmentId">
+                            <option value="">All</option>
+                            <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"
+                                    th:selected="${selectedDepartmentId != null and selectedDepartmentId == d.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label for="status" class="form-label">Timesheet status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s}"
+                                    th:selected="${selectedStatus.name() == s.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-outline-primary">Apply</button>
+                    </div>
+                    <div class="col-auto">
+                        <a class="btn btn-outline-secondary"
+                           th:href="@{/api/reports/monthly/export(year=${selectedYear}, month=${selectedMonth}, departmentId=${selectedDepartmentId})}">
+                            Export CSV</a>
+                    </div>
+                </form>
+            </div>
+
+            <div class="wl-card mb-3">
+                <h2 class="mb-3">Employee attendance summary (approved hours)</h2>
+                <table class="table table-sm" th:if="${!monthlyRows.isEmpty()}">
+                    <thead>
+                    <tr><th>Code</th><th>Employee</th><th>Department</th><th>Total</th><th>Regular</th><th>Overtime</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${monthlyRows}">
+                        <td th:text="${r.employeeCode}">EMP-1</td>
+                        <td th:text="${r.employeeName}">Name</td>
+                        <td th:text="${r.departmentName}">Dept</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(r.totalWorkedMinutes)}">0h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(r.regularMinutes)}">0h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(r.overtimeMinutes)}">0h</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${monthlyRows.isEmpty()}">No approved hours for this selection.</div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-lg-6">
+                    <div class="wl-card">
+                        <h2 class="mb-3">Department summary</h2>
+                        <table class="table table-sm" th:if="${!departmentRows.isEmpty()}">
+                            <thead><tr><th>Department</th><th>Employees</th><th>Total</th><th>Overtime</th></tr></thead>
+                            <tbody>
+                            <tr th:each="d : ${departmentRows}">
+                                <td th:text="${d.departmentName}">Dept</td>
+                                <td th:text="${d.employeeCount}">4</td>
+                                <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(d.totalWorkedMinutes)}">0h</td>
+                                <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(d.overtimeMinutes)}">0h</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="wl-empty" th:if="${departmentRows.isEmpty()}">No data for this month.</div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="wl-card">
+                        <h2 class="mb-3">Leave utilization (approved days, <span th:text="${selectedYear}">year</span>)</h2>
+                        <table class="table table-sm" th:if="${!leaveUtilization.isEmpty()}">
+                            <thead><tr><th>Type</th><th>Approved days</th></tr></thead>
+                            <tbody>
+                            <tr th:each="u : ${leaveUtilization}">
+                                <td th:text="${u.key}">ANNUAL</td>
+                                <td th:text="${u.value}">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="wl-empty" th:if="${leaveUtilization.isEmpty()}">No approved leave this year.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wl-card">
+                <h2 class="mb-3">Timesheets — <span th:text="${selectedStatus}">status</span></h2>
+                <table class="table table-sm" th:if="${!timesheetSummary.content.isEmpty()}">
+                    <thead>
+                    <tr><th>Employee</th><th>Week</th><th>Total</th><th>Overtime</th><th>Submitted</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${timesheetSummary.content}">
+                        <td th:text="${t.employee.fullName}">Name</td>
+                        <td th:text="${t.weekStartDate} + ' – ' + ${t.weekEndDate}">week</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(t.totalWorkedMinutes)}">40h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(t.overtimeMinutes)}">0h</td>
+                        <td th:text="${t.submittedAt != null} ? ${@timeFmt.dateTime(t.submittedAt)} : '—'">—</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${timesheetSummary.content.isEmpty()}">
+                    No timesheets in this status.
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

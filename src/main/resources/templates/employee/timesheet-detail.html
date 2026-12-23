@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Timesheet')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div th:replace="~{fragments/layout :: breadcrumbs(${crumbs})}"></div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h4 mb-0">
+                    Week of <span th:text="${timesheet.weekStartDate}">Monday</span>
+                    – <span th:text="${timesheet.weekEndDate}">Sunday</span>
+                    <span th:replace="~{fragments/layout :: badge(${timesheet.status})}"></span>
+                </h1>
+                <div th:if="${isOwner}">
+                    <form th:if="${timesheet.status.name() == 'DRAFT'}" method="post"
+                          th:action="@{/timesheets/{id}/submit(id=${timesheet.id})}" class="d-inline"
+                          data-confirm="Submit this timesheet for approval?">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-primary btn-sm">Submit for approval</button>
+                    </form>
+                    <form th:if="${timesheet.status.name() == 'REJECTED'}" method="post"
+                          th:action="@{/timesheets/{id}/revise(id=${timesheet.id})}" class="d-inline">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Revise (reopen as draft)</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="alert alert-warning" th:if="${timesheet.rejectionReason != null}">
+                <strong>Rejection reason:</strong> <span th:text="${timesheet.rejectionReason}">reason</span>
+            </div>
+
+            <div class="wl-card mb-3">
+                <h2 class="mb-3">Daily entries (attendance snapshot)</h2>
+                <table class="table table-sm" th:if="${!timesheet.entries.isEmpty()}">
+                    <thead>
+                    <tr><th>Date</th><th>Worked</th><th>Regular</th><th>Overtime</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="e : ${timesheet.entries}">
+                        <td th:text="${e.workDate}">2026-01-01</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(e.totalWorkedMinutes)}">8h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(e.regularMinutes)}">8h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(e.overtimeMinutes)}">0h</td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr class="fw-semibold">
+                        <td>Total</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(timesheet.totalWorkedMinutes)}">40h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(timesheet.regularMinutes)}">40h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(timesheet.overtimeMinutes)}">0h</td>
+                    </tr>
+                    </tfoot>
+                </table>
+                <div class="wl-empty" th:if="${timesheet.entries.isEmpty()}">
+                    No completed attendance entries in this week.
+                </div>
+            </div>
+
+            <div class="wl-card">
+                <h2 class="mb-2">Approval history</h2>
+                <table class="table table-sm">
+                    <tbody>
+                    <tr th:if="${timesheet.submittedAt != null}">
+                        <th class="wl-muted" style="width: 180px;">Submitted</th>
+                        <td th:text="${@timeFmt.dateTime(timesheet.submittedAt)}">—</td>
+                    </tr>
+                    <tr th:if="${timesheet.reviewedAt != null}">
+                        <th class="wl-muted">Reviewed</th>
+                        <td>
+                            <span th:text="${@timeFmt.dateTime(timesheet.reviewedAt)}">—</span>
+                            by <span th:text="${timesheet.reviewedBy != null} ? ${timesheet.reviewedBy.fullName} : '—'">manager</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${timesheet.submittedAt == null and timesheet.reviewedAt == null}">
+                        <td class="wl-muted">Not yet submitted.</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

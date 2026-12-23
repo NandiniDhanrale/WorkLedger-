@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Admin dashboard')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Administration dashboard</h1>
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Active employees</div>
+                        <div class="wl-stat-value" th:text="${dash.activeEmployees}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Departments</div>
+                        <div class="wl-stat-value" th:text="${dash.departmentCount}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Clocked in now</div>
+                        <div class="wl-stat-value" th:text="${dash.clockedInNow}">0</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="wl-card wl-stat">
+                        <div class="wl-stat-label">Pending approvals</div>
+                        <div class="wl-stat-value" th:text="${dash.pendingTimesheetApprovals + dash.pendingLeaveApprovals}">0</div>
+                        <div class="wl-muted small">
+                            <span th:text="${dash.pendingTimesheetApprovals}">0</span> timesheets ·
+                            <span th:text="${dash.pendingLeaveApprovals}">0</span> leave requests
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="wl-card mb-3">
+                        <h2 class="mb-3">Organization working hours this month</h2>
+                        <div style="height: 260px;" th:if="${!dash.chartLabels.isEmpty()}">
+                            <canvas id="orgHoursChart" aria-label="Monthly working hours chart"></canvas>
+                        </div>
+                        <div class="wl-empty" th:if="${dash.chartLabels.isEmpty()}">No completed attendance this month.</div>
+                    </div>
+                    <div class="wl-card">
+                        <h2 class="mb-3">Department attendance (approved hours, this month)</h2>
+                        <table class="table table-sm" th:if="${!dash.departmentBreakdown.isEmpty()}">
+                            <thead>
+                            <tr><th>Department</th><th>Employees</th><th>Total</th><th>Regular</th><th>Overtime</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="d : ${dash.departmentBreakdown}">
+                                <td th:text="${d.departmentName}">Engineering</td>
+                                <td th:text="${d.employeeCount}">4</td>
+                                <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(d.totalWorkedMinutes)}">0h</td>
+                                <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(d.regularMinutes)}">0h</td>
+                                <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(d.overtimeMinutes)}">0h</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="wl-empty" th:if="${dash.departmentBreakdown.isEmpty()}">
+                            No approved hours this month.
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="wl-card">
+                        <h2 class="mb-3">Recent audit events</h2>
+                        <table class="table table-sm" th:if="${!dash.recentAuditEvents.isEmpty()}">
+                            <thead><tr><th>When</th><th>Action</th><th>Entity</th></tr></thead>
+                            <tbody>
+                            <tr th:each="event : ${dash.recentAuditEvents}">
+                                <td th:text="${@timeFmt.dateTime(event.eventAt)}">ts</td>
+                                <td th:text="${event.action}">ACTION</td>
+                                <td th:text="${event.entityType} + ' #' + ${event.entityId}">EMPLOYEE #1</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="wl-empty" th:if="${dash.recentAuditEvents.isEmpty()}">No audit events yet.</div>
+                        <a class="btn btn-link btn-sm px-0" th:href="@{/admin/audit}">Full audit log →</a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', () => {
+        renderHoursChart('orgHoursChart',
+            [[${dash.chartLabels}]], [[${dash.chartMinutes}]], 'Hours per day');
+    });
+</script>
+</body>
+</html>

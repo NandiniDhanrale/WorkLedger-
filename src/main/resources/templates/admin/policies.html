@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Work policies')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Work policies</h1>
+            <p class="wl-muted">Overtime rules are configurable demonstration rules only — WorkLedger does not
+                perform statutory payroll or labor-law calculations.</p>
+
+            <div class="row g-3">
+                <div class="col-lg-7">
+                    <div class="wl-card">
+                        <table class="table table-sm" th:if="${!policies.isEmpty()}">
+                            <thead>
+                            <tr><th>Name</th><th>Timezone</th><th>Daily min</th><th>OT threshold</th><th>Days/wk</th><th>Break</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${policies}">
+                                <td th:text="${p.name}">Standard India</td>
+                                <td th:text="${p.timezone}">Asia/Kolkata</td>
+                                <td th:text="${p.standardDailyMinutes}">480</td>
+                                <td th:text="${p.overtimeThresholdMinutes}">480</td>
+                                <td th:text="${p.standardWeeklyDays}">5</td>
+                                <td th:text="${p.defaultUnpaidBreakMinutes + ' min'}">30 min</td>
+                                <td>
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                            data-bs-toggle="modal" th:data-bs-target="'#editPolicy' + ${p.id}">Edit</button>
+                                    <div class="modal fade" th:id="'editPolicy' + ${p.id}" tabindex="-1"
+                                         th:aria-label="'Edit ' + ${p.name}">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <form method="post" th:action="@{/admin/policies/{id}(id=${p.id})}">
+                                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                                    <div class="modal-header">
+                                                        <h5 class="modal-title">Edit work policy</h5>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <label class="form-label">Name</label>
+                                                        <input type="text" class="form-control mb-2" name="name" th:value="${p.name}" required maxlength="100">
+                                                        <label class="form-label">IANA timezone</label>
+                                                        <input type="text" class="form-control mb-2" name="timezone" th:value="${p.timezone}" required>
+                                                        <label class="form-label">Standard daily minutes</label>
+                                                        <input type="number" class="form-control mb-2" name="standardDailyMinutes" th:value="${p.standardDailyMinutes}" min="1" required>
+                                                        <label class="form-label">Overtime threshold (minutes/day)</label>
+                                                        <input type="number" class="form-control mb-2" name="overtimeThresholdMinutes" th:value="${p.overtimeThresholdMinutes}" min="0" required>
+                                                        <label class="form-label">Standard weekly days</label>
+                                                        <input type="number" class="form-control mb-2" name="standardWeeklyDays" th:value="${p.standardWeeklyDays}" min="1" max="7" required>
+                                                        <label class="form-label">Default unpaid break (minutes)</label>
+                                                        <input type="number" class="form-control" name="defaultUnpaidBreakMinutes" th:value="${p.defaultUnpaidBreakMinutes}" min="0" required>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="submit" class="btn btn-primary">Save</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="wl-empty" th:if="${policies.isEmpty()}">No work policies yet.</div>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="wl-card">
+                        <h2 class="mb-3">New work policy</h2>
+                        <form method="post" th:action="@{/admin/policies}">
+                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                            <label for="name" class="form-label">Name</label>
+                            <input type="text" class="form-control mb-2" id="name" name="name" required maxlength="100">
+                            <label for="timezone" class="form-label">IANA timezone</label>
+                            <input type="text" class="form-control mb-2" id="timezone" name="timezone"
+                                   placeholder="e.g. Asia/Kolkata" required>
+                            <label for="sdm" class="form-label">Standard daily minutes</label>
+                            <input type="number" class="form-control mb-2" id="sdm" name="standardDailyMinutes" value="480" min="1" required>
+                            <label for="otm" class="form-label">Overtime threshold (minutes/day)</label>
+                            <input type="number" class="form-control mb-2" id="otm" name="overtimeThresholdMinutes" value="480" min="0" required>
+                            <label for="swd" class="form-label">Standard weekly days</label>
+                            <input type="number" class="form-control mb-2" id="swd" name="standardWeeklyDays" value="5" min="1" max="7" required>
+                            <label for="bpm" class="form-label">Default unpaid break (minutes)</label>
+                            <input type="number" class="form-control mb-3" id="bpm" name="defaultUnpaidBreakMinutes" value="30" min="0" required>
+                            <button type="submit" class="btn btn-primary">Create</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

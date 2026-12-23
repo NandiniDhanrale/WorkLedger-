@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('New employee')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div th:replace="~{fragments/layout :: breadcrumbs(${crumbs})}"></div>
+            <h1 class="h4 mb-3">Create employee</h1>
+
+            <div class="wl-card" style="max-width: 720px;">
+                <form method="post" th:action="@{/admin/employees}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="employeeCode" class="form-label">Employee code</label>
+                            <input type="text" class="form-control" id="employeeCode" name="employeeCode"
+                                   required maxlength="20" pattern="[A-Za-z0-9-]+">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="firstName" class="form-label">First name</label>
+                            <input type="text" class="form-control" id="firstName" name="firstName" required maxlength="80">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="lastName" class="form-label">Last name</label>
+                            <input type="text" class="form-control" id="lastName" name="lastName" required maxlength="80">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" name="email" required maxlength="255">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="password" class="form-label">Initial password</label>
+                            <input type="password" class="form-control" id="password" name="password"
+                                   required minlength="10" maxlength="72" autocomplete="new-password">
+                            <div class="form-text">Minimum 10 characters. Stored as a BCrypt hash only.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Phone</label>
+                            <input type="text" class="form-control" id="phone" name="phone" maxlength="32">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="jobTitle" class="form-label">Job title</label>
+                            <input type="text" class="form-control" id="jobTitle" name="jobTitle" maxlength="120">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="departmentId" class="form-label">Department</label>
+                            <select class="form-select" id="departmentId" name="departmentId">
+                                <option value="">Unassigned</option>
+                                <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="managerId" class="form-label">Reporting manager</label>
+                            <select class="form-select" id="managerId" name="managerId">
+                                <option value="">None</option>
+                                <option th:each="m : ${managers}" th:value="${m.id}"
+                                        th:text="${m.fullName + ' (' + m.employeeCode + ')'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="workPolicyId" class="form-label">Work policy</label>
+                            <select class="form-select" id="workPolicyId" name="workPolicyId">
+                                <option value="">Default (UTC, 8h/day)</option>
+                                <option th:each="p : ${policies}" th:value="${p.id}"
+                                        th:text="${p.name + ' — ' + p.timezone}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="role" class="form-label">Role</label>
+                            <select class="form-select" id="role" name="role" required>
+                                <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
+                                        th:selected="${r.name() == 'EMPLOYEE'}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="joiningDate" class="form-label">Joining date</label>
+                            <input type="date" class="form-control" id="joiningDate" name="joiningDate" required>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-primary">Create employee</button>
+                        <a class="btn btn-outline-secondary" th:href="@{/admin/employees}">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

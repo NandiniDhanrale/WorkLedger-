@@ -1,0 +1,23 @@
+# Production profile: all secrets come from environment variables. No defaults.
+spring:
+  datasource:
+    url: ${WL_DATABASE_URL}
+    username: ${WL_DATABASE_USERNAME}
+    password: ${WL_DATABASE_PASSWORD}
+  session:
+    cookie:
+      secure: true
+  thymeleaf:
+    cache: true
+
+server:
+  forward-headers-strategy: framework
+
+workledger:
+  demo-data:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.workledger: INFO

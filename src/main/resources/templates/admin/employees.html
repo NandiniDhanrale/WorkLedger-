@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Employees')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h4 mb-0">Employee directory</h1>
+                <a class="btn btn-primary btn-sm" th:href="@{/admin/employees/new}">New employee</a>
+            </div>
+
+            <div class="wl-card mb-3">
+                <form method="get" th:action="@{/admin/employees}" class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label for="search" class="form-label">Name or code</label>
+                        <input type="text" class="form-control" id="search" name="search" th:value="${search}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="departmentId" class="form-label">Department</label>
+                        <select class="form-select" id="departmentId" name="departmentId">
+                            <option value="">All</option>
+                            <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}"
+                                    th:selected="${selectedDepartmentId != null and selectedDepartmentId == d.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="role" class="form-label">Role</label>
+                        <select class="form-select" id="role" name="role">
+                            <option value="">All</option>
+                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
+                                    th:selected="${selectedRole != null and selectedRole.name() == r.name()}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="wl-card">
+                <table class="table table-sm" th:if="${!page.content.isEmpty()}">
+                    <thead>
+                    <tr>
+                        <th>Code</th><th>Name</th><th>Email</th><th>Department</th>
+                        <th>Manager</th><th>Role</th><th>Status</th><th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="e : ${page.content}">
+                        <td th:text="${e.employeeCode}">EMP-1</td>
+                        <td th:text="${e.fullName}">Name</td>
+                        <td th:text="${e.email}">email</td>
+                        <td th:text="${e.department != null} ? ${e.department.name} : 'Unassigned'">dept</td>
+                        <td th:text="${e.manager != null} ? ${e.manager.fullName} : '—'">manager</td>
+                        <td th:text="${e.role}">EMPLOYEE</td>
+                        <td><span th:replace="~{fragments/layout :: badge(${e.active} ? 'ACTIVE' : 'INACTIVE')}"></span></td>
+                        <td><a class="btn btn-outline-primary btn-sm" th:href="@{/admin/employees/{id}/edit(id=${e.id})}">Edit</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${page.content.isEmpty()}">No employees match the filters.</div>
+                <div th:replace="~{fragments/layout :: pagination(${page}, '/admin/employees')}"></div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

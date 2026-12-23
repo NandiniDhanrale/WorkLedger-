@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Leave approvals')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Leave approval queue</h1>
+
+            <div class="wl-card mb-3">
+                <h2 class="mb-3">Pending requests</h2>
+                <table class="table table-sm" th:if="${!pending.isEmpty()}">
+                    <thead>
+                    <tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="l : ${pending}">
+                        <td th:text="${l.employee.fullName}">Name</td>
+                        <td th:text="${l.leaveType}">ANNUAL</td>
+                        <td th:text="${l.startDate} + ' – ' + ${l.endDate}">dates</td>
+                        <td th:text="${l.requestedDays}">3</td>
+                        <td th:text="${l.reason != null} ? ${l.reason} : '—'">reason</td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <form method="post" th:action="@{/manager/leaves/{id}/approve(id=${l.id})}"
+                                      data-confirm="Approve this leave request?">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                                </form>
+                                <form method="post" th:action="@{/manager/leaves/{id}/reject(id=${l.id})}"
+                                      class="d-flex gap-1">
+                                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <input type="text" class="form-control form-control-sm" name="reason"
+                                           placeholder="Reason" required maxlength="1000" aria-label="Rejection reason">
+                                    <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${pending.isEmpty()}">No leave requests awaiting your approval.</div>
+            </div>
+
+            <div class="wl-card">
+                <h2 class="mb-3">All team requests</h2>
+                <table class="table table-sm" th:if="${!teamRequests.isEmpty()}">
+                    <thead>
+                    <tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Reviewed</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="l : ${teamRequests}">
+                        <td th:text="${l.employee.fullName}">Name</td>
+                        <td th:text="${l.leaveType}">ANNUAL</td>
+                        <td th:text="${l.startDate} + ' – ' + ${l.endDate}">dates</td>
+                        <td th:text="${l.requestedDays}">3</td>
+                        <td><span th:replace="~{fragments/layout :: badge(${l.status})}"></span></td>
+                        <td th:text="${l.reviewedBy != null} ? ${l.reviewedBy.fullName} : '—'">—</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${teamRequests.isEmpty()}">No leave requests in your team yet.</div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

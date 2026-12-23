@@ -1,0 +1,21 @@
+# Test profile: runs against a dedicated local PostgreSQL database.
+# Override with WL_TEST_DATABASE_URL / WL_TEST_DATABASE_USERNAME / WL_TEST_DATABASE_PASSWORD.
+spring:
+  datasource:
+    url: ${WL_TEST_DATABASE_URL:jdbc:postgresql://localhost:5432/workledger_test}
+    username: ${WL_TEST_DATABASE_USERNAME:workledger}
+    password: ${WL_TEST_DATABASE_PASSWORD:workledger_dev_pw}
+  flyway:
+    enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+workledger:
+  demo-data:
+    enabled: false
+
+logging:
+  level:
+    root: warn

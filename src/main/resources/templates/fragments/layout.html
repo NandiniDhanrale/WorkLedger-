@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- Reusable layout fragments: head, sidebar, navbar, breadcrumbs, alerts, badges, pagination.
+     breadcrumbs(items) takes a list of [label, url] pairs (url empty = plain text); controllers
+     build the list because Thymeleaf literal sequences cannot be nested. -->
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · WorkLedger'">WorkLedger</title>
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/workledger.css}">
+    <script th:src="@{/vendor/bootstrap.bundle.min.js}" defer></script>
+    <script th:src="@{/vendor/chart.umd.min.js}" defer></script>
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+
+<body>
+
+<nav class="wl-sidebar" th:fragment="sidebar" aria-label="Primary">
+    <a class="wl-brand" th:href="@{/}">WorkLedger</a>
+
+    <div class="wl-nav-section">Workspace</div>
+    <a class="wl-nav-link" th:href="@{/dashboard}" th:classappend="${activeNav == 'dashboard'} ? 'active'">Dashboard</a>
+    <a class="wl-nav-link" th:href="@{/attendance}" th:classappend="${activeNav == 'attendance'} ? 'active'">Attendance</a>
+    <a class="wl-nav-link" th:href="@{/timesheets}" th:classappend="${activeNav == 'timesheets'} ? 'active'">Timesheets</a>
+    <a class="wl-nav-link" th:href="@{/leaves}" th:classappend="${activeNav == 'leaves'} ? 'active'">Leave</a>
+    <a class="wl-nav-link" th:href="@{/profile}" th:classappend="${activeNav == 'profile'} ? 'active'">Profile</a>
+
+    <div sec:authorize="hasRole('MANAGER')">
+        <div class="wl-nav-section">Manager</div>
+        <a class="wl-nav-link" th:href="@{/manager/dashboard}" th:classappend="${activeNav == 'manager-dashboard'} ? 'active'">Team dashboard</a>
+        <a class="wl-nav-link" th:href="@{/manager/team}" th:classappend="${activeNav == 'manager-team'} ? 'active'">Team attendance</a>
+        <a class="wl-nav-link" th:href="@{/manager/timesheets}" th:classappend="${activeNav == 'manager-timesheets'} ? 'active'">Timesheet approvals</a>
+        <a class="wl-nav-link" th:href="@{/manager/leaves}" th:classappend="${activeNav == 'manager-leaves'} ? 'active'">Leave approvals</a>
+    </div>
+
+    <div sec:authorize="hasRole('ADMIN')">
+        <div class="wl-nav-section">Administration</div>
+        <a class="wl-nav-link" th:href="@{/admin/dashboard}" th:classappend="${activeNav == 'admin-dashboard'} ? 'active'">Admin dashboard</a>
+        <a class="wl-nav-link" th:href="@{/admin/employees}" th:classappend="${activeNav == 'admin-employees'} ? 'active'">Employees</a>
+        <a class="wl-nav-link" th:href="@{/admin/departments}" th:classappend="${activeNav == 'admin-departments'} ? 'active'">Departments</a>
+        <a class="wl-nav-link" th:href="@{/admin/policies}" th:classappend="${activeNav == 'admin-policies'} ? 'active'">Work policies</a>
+        <a class="wl-nav-link" th:href="@{/admin/leave-balances}" th:classappend="${activeNav == 'admin-balances'} ? 'active'">Leave balances</a>
+        <a class="wl-nav-link" th:href="@{/admin/reports}" th:classappend="${activeNav == 'admin-reports'} ? 'active'">Reports</a>
+        <a class="wl-nav-link" th:href="@{/admin/audit}" th:classappend="${activeNav == 'admin-audit'} ? 'active'">Audit log</a>
+    </div>
+</nav>
+
+<header class="wl-topbar" th:fragment="navbar">
+    <span class="wl-muted" sec:authentication="name">user</span>
+    <form th:action="@{/logout}" method="post" class="m-0">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
+    </form>
+</header>
+
+<div th:fragment="alerts">
+    <div class="alert alert-success wl-flash" role="status" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="alert alert-danger wl-flash" role="alert" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+</div>
+
+<nav class="wl-breadcrumb" th:fragment="breadcrumbs(items)" aria-label="Breadcrumb">
+    <th:block th:each="item, iterStat : ${items}">
+        <a th:if="${!#strings.isEmpty(item[1])}" th:href="@{${item[1]}}" th:text="${item[0]}">Item</a>
+        <span th:if="${#strings.isEmpty(item[1])}" th:text="${item[0]}">Item</span>
+        <span th:if="${!iterStat.last}"> / </span>
+    </th:block>
+</nav>
+
+<span th:fragment="badge(status)"
+      th:class="'wl-badge wl-badge-' + ${#strings.toLowerCase(status)}"
+      th:text="${status}">STATUS</span>
+
+<nav th:fragment="pagination(page, baseUrl)" aria-label="Pagination" th:if="${page.totalPages > 1}">
+    <ul class="pagination pagination-sm">
+        <li class="page-item" th:classappend="${page.number == 0} ? 'disabled'">
+            <a class="page-link" th:href="@{${baseUrl}(page=${page.number - 1})}">Previous</a>
+        </li>
+        <li class="page-item" th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}"
+            th:classappend="${i == page.number} ? 'active'">
+            <a class="page-link" th:href="@{${baseUrl}(page=${i})}" th:text="${i + 1}">1</a>
+        </li>
+        <li class="page-item" th:classappend="${page.number + 1 >= page.totalPages} ? 'disabled'">
+            <a class="page-link" th:href="@{${baseUrl}(page=${page.number + 1})}">Next</a>
+        </li>
+    </ul>
+</nav>
+
+</body>
+</html>

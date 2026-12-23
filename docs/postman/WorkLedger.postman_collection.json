@@ -1,0 +1,340 @@
+{
+  "info": {
+    "_postman_id": "workledger-collection",
+    "name": "WorkLedger API",
+    "description": "REST API collection for WorkLedger.\n\n## Authentication & CSRF workflow (required)\n\nWorkLedger uses session-based form login with CSRF protection. In Postman:\n\n1. Enable Postman's cookie jar (it is enabled by default) so the `JSESSIONID` and `XSRF-TOKEN` cookies are stored.\n2. Run **Auth > GET login page** — this seeds the `XSRF-TOKEN` cookie.\n3. Run **Auth > POST login (form)** — it sends `username`, `password` and `_csrf` (the test script extracts the token from the cookie automatically).\n4. **Important:** login rotates the session and the CSRF token. Run **Auth > GET dashboard (re-seed CSRF)** once after login so the cookie jar holds the fresh token.\n5. All subsequent mutating requests send the `X-XSRF-TOKEN` header; the collection-level pre-request script copies it from the cookie jar.\n\nDemo accounts (dev profile): `admin@workledger.demo`, `vikram.shah@workledger.demo` (manager), `priya.nair@workledger.demo` (employee).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Copy the current XSRF-TOKEN cookie into the X-XSRF-TOKEN header for mutating requests.",
+          "const jar = pm.cookies.jar();",
+          "jar.get(pm.environment.get('baseUrl') || 'http://localhost:8080', 'XSRF-TOKEN', (err, cookie) => {",
+          "    if (!err && cookie) {",
+          "        pm.request.headers.add({ key: 'X-XSRF-TOKEN', value: cookie.value });",
+          "    }",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "timesheetId", "value": "" },
+    { "key": "leaveId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "GET login page (seed CSRF cookie)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/login" }
+        },
+        {
+          "name": "POST login (form)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const jar = pm.cookies.jar();",
+                  "jar.get(pm.environment.get('baseUrl') || 'http://localhost:8080', 'XSRF-TOKEN', (err, cookie) => {",
+                  "    if (!err && cookie) {",
+                  "        const body = pm.request.body.urlencoded;",
+                  "        const entry = body.find(e => e.key === '_csrf');",
+                  "        if (entry) entry.value = cookie.value;",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "username", "value": "priya.nair@workledger.demo" },
+                { "key": "password", "value": "EmployeePassw0rd!" },
+                { "key": "_csrf", "value": "filled-by-prerequest-script" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET dashboard (re-seed CSRF after login)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/dashboard" }
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "Get my profile",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/employees/me" }
+        },
+        {
+          "name": "Search employees (admin)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/employees?search=priya&page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "employees"],
+              "query": [
+                { "key": "search", "value": "priya" },
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create employee (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/employees",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employeeCode\": \"EMP-9001\",\n  \"firstName\": \"Test\",\n  \"lastName\": \"User\",\n  \"email\": \"test.user@workledger.demo\",\n  \"password\": \"TempPassw0rd!\",\n  \"role\": \"EMPLOYEE\",\n  \"joiningDate\": \"2026-01-05\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Attendance",
+      "item": [
+        {
+          "name": "Clock in",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/attendance/clock-in" }
+        },
+        {
+          "name": "Clock out",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/attendance/clock-out",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"breakMinutes\": 30\n}" }
+          }
+        },
+        {
+          "name": "My active session",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/attendance/me/active" }
+        },
+        {
+          "name": "My attendance history",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/me?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "attendance", "me"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Team attendance (manager)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/attendance/team?date=2026-12-22",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "attendance", "team"],
+              "query": [{ "key": "date", "value": "2026-12-22" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Timesheets",
+      "item": [
+        {
+          "name": "Generate timesheet for week",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["if (pm.response.code === 200) { pm.collectionVariables.set('timesheetId', pm.response.json().id); }"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/timesheets",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"weekStartDate\": \"2026-12-14\"\n}" }
+          }
+        },
+        {
+          "name": "My timesheets",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/timesheets/me" }
+        },
+        {
+          "name": "Get timesheet",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/timesheets/{{timesheetId}}" }
+        },
+        {
+          "name": "Submit timesheet",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/timesheets/{{timesheetId}}/submit" }
+        },
+        {
+          "name": "Revise rejected timesheet",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/timesheets/{{timesheetId}}/revise" }
+        },
+        {
+          "name": "Pending queue (manager)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/timesheets/pending" }
+        },
+        {
+          "name": "Approve timesheet (manager)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/timesheets/{{timesheetId}}/approve" }
+        },
+        {
+          "name": "Reject timesheet (manager)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/timesheets/{{timesheetId}}/reject",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Please recheck Friday hours\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leave",
+      "item": [
+        {
+          "name": "Request leave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["if (pm.response.code === 200) { pm.collectionVariables.set('leaveId', pm.response.json().id); }"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/leaves",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leaveType\": \"ANNUAL\",\n  \"startDate\": \"2026-12-28\",\n  \"endDate\": \"2026-12-29\",\n  \"reason\": \"Family event\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My leave requests",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/leaves/me" }
+        },
+        {
+          "name": "My leave balances (current year)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/leaves/balance" }
+        },
+        {
+          "name": "Cancel leave",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/leaves/{{leaveId}}/cancel" }
+        },
+        {
+          "name": "Pending leave queue (manager)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/leaves/pending" }
+        },
+        {
+          "name": "Approve leave (manager)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/leaves/{{leaveId}}/approve" }
+        },
+        {
+          "name": "Reject leave (manager)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/leaves/{{leaveId}}/reject",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Team coverage needed that week\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports & Audit (admin)",
+      "item": [
+        {
+          "name": "Monthly report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/monthly?year=2026&month=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "monthly"],
+              "query": [
+                { "key": "year", "value": "2026" },
+                { "key": "month", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Department report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/department?year=2026&month=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "department"],
+              "query": [
+                { "key": "year", "value": "2026" },
+                { "key": "month", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Export monthly CSV",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/monthly/export?year=2026&month=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "reports", "monthly", "export"],
+              "query": [
+                { "key": "year", "value": "2026" },
+                { "key": "month", "value": "12" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Audit log search",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/audit-logs?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "audit-logs"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "20" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

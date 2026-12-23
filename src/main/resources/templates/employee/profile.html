@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Profile')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">My profile</h1>
+            <div class="wl-card" style="max-width: 720px;">
+                <table class="table">
+                    <tbody>
+                    <tr><th class="wl-muted" style="width: 200px;">Employee code</th><td th:text="${employee.employeeCode}">EMP-1</td></tr>
+                    <tr><th class="wl-muted">Name</th><td th:text="${employee.fullName}">Name</td></tr>
+                    <tr><th class="wl-muted">Email</th><td th:text="${employee.email}">email</td></tr>
+                    <tr><th class="wl-muted">Phone</th><td th:text="${employee.phone != null} ? ${employee.phone} : '—'">—</td></tr>
+                    <tr><th class="wl-muted">Job title</th><td th:text="${employee.jobTitle != null} ? ${employee.jobTitle} : '—'">—</td></tr>
+                    <tr><th class="wl-muted">Department</th>
+                        <td th:text="${employee.department != null} ? ${employee.department.name} : 'Unassigned'">—</td></tr>
+                    <tr><th class="wl-muted">Reporting manager</th>
+                        <td th:text="${employee.manager != null} ? ${employee.manager.fullName} : 'None'">—</td></tr>
+                    <tr><th class="wl-muted">Work policy</th>
+                        <td th:text="${employee.workPolicy != null} ? ${employee.workPolicy.name + ' (' + employee.workPolicy.timezone + ')'} : 'Default (UTC)'">—</td></tr>
+                    <tr><th class="wl-muted">Role</th><td th:text="${employee.role}">EMPLOYEE</td></tr>
+                    <tr><th class="wl-muted">Joining date</th><td th:text="${employee.joiningDate}">2025-01-01</td></tr>
+                    <tr><th class="wl-muted">Status</th>
+                        <td><span th:replace="~{fragments/layout :: badge(${employee.active} ? 'ACTIVE' : 'INACTIVE')}"></span></td></tr>
+                    </tbody>
+                </table>
+                <p class="wl-muted mb-0">Profile changes are made by your administrator.</p>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

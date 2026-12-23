@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull-request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: workledger
+          POSTGRES_PASSWORD: workledger_ci_pw
+          POSTGRES_DB: workledger
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U workledger"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+
+      - name: Create integration-test database
+        run: PGPASSWORD=workledger_ci_pw psql -h localhost -U workledger -d workledger -c "CREATE DATABASE workledger_test;"
+
+      - name: Run Maven verification (unit + integration tests)
+        env:
+          WL_TEST_DATABASE_URL: jdbc:postgresql://localhost:5432/workledger_test
+          WL_TEST_DATABASE_USERNAME: workledger
+          WL_TEST_DATABASE_PASSWORD: workledger_ci_pw
+        run: ./mvnw -B verify
+
+      - name: Build application artifact
+        run: ./mvnw -B package -DskipTests
+
+      - name: Publish test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          retention-days: 7

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<div class="wl-login-wrap">
+    <main class="wl-login-card text-center">
+        <h1 class="h3">Something went wrong</h1>
+        <p class="wl-muted">An unexpected error occurred. The incident has been logged.</p>
+        <a class="btn btn-primary" th:href="@{/}">Back to your dashboard</a>
+    </main>
+</div>
+</body>
+</html>

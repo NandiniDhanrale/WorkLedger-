@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Leave')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h1 class="h4 mb-0">Leave</h1>
+                <a class="btn btn-primary btn-sm" th:href="@{/leaves/new}">Apply for leave</a>
+            </div>
+
+            <div class="wl-card mb-3">
+                <h2 class="mb-3">Balance (this year)</h2>
+                <table class="table table-sm" th:if="${!balances.isEmpty()}">
+                    <thead><tr><th>Type</th><th>Total days</th><th>Used</th><th>Remaining</th></tr></thead>
+                    <tbody>
+                    <tr th:each="b : ${balances}">
+                        <td th:text="${b.leaveType}">ANNUAL</td>
+                        <td th:text="${b.totalDays}">20</td>
+                        <td th:text="${b.usedDays}">0</td>
+                        <td th:text="${b.remainingDays}">20</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${balances.isEmpty()}">No leave balances configured for this year.</div>
+                <p class="wl-muted mb-0 mt-2">Unpaid leave does not consume a balance.</p>
+            </div>
+
+            <div class="wl-card">
+                <h2 class="mb-3">Request history</h2>
+                <table class="table table-sm" th:if="${!requests.isEmpty()}">
+                    <thead>
+                    <tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Reviewed</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${requests}">
+                        <td th:text="${r.leaveType}">ANNUAL</td>
+                        <td th:text="${r.startDate} + ' – ' + ${r.endDate}">dates</td>
+                        <td th:text="${r.requestedDays}">3</td>
+                        <td>
+                            <span th:replace="~{fragments/layout :: badge(${r.status})}"></span>
+                            <div class="wl-muted small" th:if="${r.rejectionReason != null}"
+                                 th:text="${r.rejectionReason}">reason</div>
+                        </td>
+                        <td th:text="${r.reviewedBy != null} ? ${r.reviewedBy.fullName} : '—'">—</td>
+                        <td>
+                            <form th:if="${r.status.name() == 'PENDING'}" method="post"
+                                  th:action="@{/leaves/{id}/cancel(id=${r.id})}"
+                                  data-confirm="Cancel this leave request?">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${requests.isEmpty()}">No leave requests yet.</div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

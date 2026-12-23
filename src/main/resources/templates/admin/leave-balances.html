@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Leave balances')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Leave balance management</h1>
+
+            <div class="wl-card" style="max-width: 640px;">
+                <h2 class="mb-3">Set a balance</h2>
+                <form method="post" th:action="@{/admin/leave-balances}" class="row g-3">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="col-md-6">
+                        <label for="employeeId" class="form-label">Employee</label>
+                        <select class="form-select" id="employeeId" name="employeeId" required>
+                            <option th:each="e : ${employees}" th:value="${e.id}"
+                                    th:text="${e.fullName + ' (' + e.employeeCode + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="leaveType" class="form-label">Leave type</label>
+                        <select class="form-select" id="leaveType" name="leaveType" required>
+                            <option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${t}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="balanceYear" class="form-label">Year</label>
+                        <input type="number" class="form-control" id="balanceYear" name="balanceYear"
+                               th:value="${currentYear}" min="2020" max="2100" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="totalDays" class="form-label">Total days</label>
+                        <input type="number" class="form-control" id="totalDays" name="totalDays" value="20" min="0" required>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">Save balance</button>
+                    </div>
+                </form>
+                <p class="wl-muted small mt-3 mb-0">
+                    Saving an existing (employee, type, year) combination updates the total. Used days are preserved
+                    and the total can never drop below the days already used. Unpaid leave has no balance.
+                </p>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Apply for leave')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <div th:replace="~{fragments/layout :: breadcrumbs(${crumbs})}"></div>
+            <h1 class="h4 mb-3">Apply for leave</h1>
+
+            <div class="wl-card" style="max-width: 560px;">
+                <form method="post" th:action="@{/leaves}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <div class="mb-3">
+                        <label for="leaveType" class="form-label">Leave type</label>
+                        <select class="form-select" id="leaveType" name="leaveType" required>
+                            <option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${t}">ANNUAL</option>
+                        </select>
+                        <div class="form-text">Unpaid leave does not consume a balance.</div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label for="startDate" class="form-label">Start date</label>
+                            <input type="date" class="form-control" id="startDate" name="startDate" required>
+                        </div>
+                        <div class="col-6">
+                            <label for="endDate" class="form-label">End date</label>
+                            <input type="date" class="form-control" id="endDate" name="endDate" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="reason" class="form-label">Reason</label>
+                        <textarea class="form-control" id="reason" name="reason" rows="3" maxlength="1000"></textarea>
+                    </div>
+                    <p class="wl-muted small">Working days are counted Monday–Friday. Overlapping pending or
+                        approved requests are not allowed.</p>
+                    <button type="submit" class="btn btn-primary">Submit request</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/leaves}">Cancel</a>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

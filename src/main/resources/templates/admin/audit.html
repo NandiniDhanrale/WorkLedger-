@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Audit log')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Audit log</h1>
+            <p class="wl-muted">Append-only record of important actions. Passwords, session identifiers, and
+                secrets are never logged.</p>
+
+            <div class="wl-card mb-3">
+                <form method="get" th:action="@{/admin/audit}" class="row g-2 align-items-end">
+                    <div class="col-auto">
+                        <label for="entityType" class="form-label">Entity type</label>
+                        <select class="form-select" id="entityType" name="entityType">
+                            <option value="">All</option>
+                            <option value="EMPLOYEE" th:selected="${selectedEntityType == 'EMPLOYEE'}">EMPLOYEE</option>
+                            <option value="ATTENDANCE" th:selected="${selectedEntityType == 'ATTENDANCE'}">ATTENDANCE</option>
+                            <option value="TIMESHEET" th:selected="${selectedEntityType == 'TIMESHEET'}">TIMESHEET</option>
+                            <option value="LEAVE_REQUEST" th:selected="${selectedEntityType == 'LEAVE_REQUEST'}">LEAVE_REQUEST</option>
+                            <option value="WORK_POLICY" th:selected="${selectedEntityType == 'WORK_POLICY'}">WORK_POLICY</option>
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <label for="actorId" class="form-label">Actor employee ID</label>
+                        <input type="number" class="form-control" id="actorId" name="actorId"
+                               th:value="${selectedActorId}">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-outline-primary">Filter</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="wl-card">
+                <table class="table table-sm" th:if="${!page.content.isEmpty()}">
+                    <thead>
+                    <tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>From</th><th>To</th><th>Metadata</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="event : ${page.content}">
+                        <td th:text="${@timeFmt.dateTime(event.eventAt)}">ts</td>
+                        <td th:text="${event.actorEmployeeId != null} ? ${'#' + event.actorEmployeeId} : 'system'">#1</td>
+                        <td th:text="${event.action}">ACTION</td>
+                        <td th:text="${event.entityType} + (event.entityId != null ? ' #' + event.entityId : '')">EMPLOYEE #1</td>
+                        <td th:text="${event.previousStatus != null} ? ${event.previousStatus} : '—'">—</td>
+                        <td th:text="${event.newStatus != null} ? ${event.newStatus} : '—'">—</td>
+                        <td class="wl-muted small" th:text="${event.metadata != null} ? ${event.metadata} : ''">meta</td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${page.content.isEmpty()}">No audit events match the filters.</div>
+                <div th:replace="~{fragments/layout :: pagination(${page}, '/admin/audit')}"></div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

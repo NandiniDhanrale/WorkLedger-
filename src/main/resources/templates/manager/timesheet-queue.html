@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Timesheet approvals')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Timesheet approval queue</h1>
+
+            <div class="wl-card">
+                <table class="table table-sm" th:if="${!pending.isEmpty()}">
+                    <thead>
+                    <tr><th>Employee</th><th>Week</th><th>Total</th><th>Overtime</th><th>Submitted</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="t : ${pending}">
+                        <td th:text="${t.employee.fullName}">Name</td>
+                        <td th:text="${t.weekStartDate} + ' – ' + ${t.weekEndDate}">week</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(t.totalWorkedMinutes)}">40h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(t.overtimeMinutes)}">0h</td>
+                        <td th:text="${@timeFmt.dateTime(t.submittedAt)}">ts</td>
+                        <td><a class="btn btn-outline-primary btn-sm" th:href="@{/manager/timesheets/{id}(id=${t.id})}">Review</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${pending.isEmpty()}">No timesheets awaiting your approval.</div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

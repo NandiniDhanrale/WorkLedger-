@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Attendance')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Attendance history</h1>
+
+            <div class="wl-card mb-3" th:if="${activeSession != null}">
+                <span class="wl-badge wl-badge-open">Active session</span>
+                <span class="ms-2 wl-muted">
+                    Clocked in at <span th:text="${@timeFmt.time(activeSession.clockInAt)}">09:00</span>
+                    on <span th:text="${activeSession.workDate}">today</span>
+                </span>
+            </div>
+
+            <div class="wl-card mb-3">
+                <h2 class="mb-3">Monthly view</h2>
+                <form method="get" th:action="@{/attendance}" class="row g-2 align-items-end mb-3">
+                    <div class="col-auto">
+                        <label for="month" class="form-label">Month</label>
+                        <input type="month" class="form-control" id="month" name="month"
+                               th:value="${selectedMonth.toString()}">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-outline-primary">Apply</button>
+                    </div>
+                </form>
+                <table class="table table-sm" th:if="${!monthly.isEmpty()}">
+                    <thead>
+                    <tr><th>Date</th><th>In</th><th>Out</th><th>Break</th><th>Worked</th><th>Regular</th><th>Overtime</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${monthly}">
+                        <td th:text="${a.workDate}">2026-01-01</td>
+                        <td th:text="${@timeFmt.time(a.clockInAt)}">09:00</td>
+                        <td th:text="${a.clockOutAt != null} ? ${@timeFmt.time(a.clockOutAt)} : '—'">17:30</td>
+                        <td th:text="${a.unpaidBreakMinutes + ' min'}">30 min</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(a.totalWorkedMinutes)}">8h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(a.regularMinutes)}">8h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(a.overtimeMinutes)}">0h</td>
+                        <td><span th:replace="~{fragments/layout :: badge(${a.status})}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${monthly.isEmpty()}">No attendance records in this month.</div>
+            </div>
+
+            <div class="wl-card">
+                <h2 class="mb-3">All records</h2>
+                <table class="table table-sm" th:if="${!page.content.isEmpty()}">
+                    <thead>
+                    <tr><th>Date</th><th>In</th><th>Out</th><th>Worked</th><th>Overtime</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${page.content}">
+                        <td th:text="${a.workDate}">2026-01-01</td>
+                        <td th:text="${@timeFmt.time(a.clockInAt)}">09:00</td>
+                        <td th:text="${a.clockOutAt != null} ? ${@timeFmt.time(a.clockOutAt)} : '—'">17:30</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(a.totalWorkedMinutes)}">8h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(a.overtimeMinutes)}">0h</td>
+                        <td><span th:replace="~{fragments/layout :: badge(${a.status})}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${page.content.isEmpty()}">No attendance records yet.</div>
+                <div th:replace="~{fragments/layout :: pagination(${page}, '/attendance')}"></div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Runs WorkLedger with PostgreSQL 14. Usage:
+#   cp .env.example .env   (then edit secrets)
+#   docker compose up --build
+# The application runs Flyway migrations on startup; no manual schema setup is needed.
+services:
+  db:
+    image: postgres:14
+    environment:
+      POSTGRES_USER: ${WL_DATABASE_USERNAME:-workledger}
+      POSTGRES_PASSWORD: ${WL_DATABASE_PASSWORD:?Set WL_DATABASE_PASSWORD in .env}
+      POSTGRES_DB: ${WL_DATABASE_NAME:-workledger}
+    volumes:
+      - workledger-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WL_DATABASE_URL: jdbc:postgresql://db:5432/${WL_DATABASE_NAME:-workledger}
+      WL_DATABASE_USERNAME: ${WL_DATABASE_USERNAME:-workledger}
+      WL_DATABASE_PASSWORD: ${WL_DATABASE_PASSWORD:?Set WL_DATABASE_PASSWORD in .env}
+      SERVER_PORT: 8080
+      # Demo data is only seeded when explicitly enabled; never enable in production.
+      WL_DEMO_DATA: ${WL_DEMO_DATA:-false}
+      WL_ADMIN_PASSWORD: ${WL_ADMIN_PASSWORD:-}
+      WL_MANAGER_PASSWORD: ${WL_MANAGER_PASSWORD:-}
+      WL_EMPLOYEE_PASSWORD: ${WL_EMPLOYEE_PASSWORD:-}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+    ports:
+      - "8080:8080"
+
+volumes:
+  workledger-db:

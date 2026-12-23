@@ -1,0 +1,23 @@
+# Development profile: activated with --spring.profiles.active=dev
+spring:
+  datasource:
+    url: ${WL_DATABASE_URL:jdbc:postgresql://localhost:5432/workledger}
+    username: ${WL_DATABASE_USERNAME:workledger}
+    password: ${WL_DATABASE_PASSWORD:workledger_dev_pw}
+  session:
+    cookie:
+      secure: false
+  thymeleaf:
+    cache: false
+
+workledger:
+  demo-data:
+    enabled: ${WL_DEMO_DATA:true}
+    # Development-only demo passwords. Override via environment variables.
+    admin-password: ${WL_ADMIN_PASSWORD:AdminPassw0rd!}
+    manager-password: ${WL_MANAGER_PASSWORD:ManagerPassw0rd!}
+    employee-password: ${WL_EMPLOYEE_PASSWORD:EmployeePassw0rd!}
+
+logging:
+  level:
+    com.workledger: DEBUG

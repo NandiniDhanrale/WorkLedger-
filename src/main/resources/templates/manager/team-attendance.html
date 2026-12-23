@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Team attendance')}"></head>
+<body>
+<div class="wl-layout">
+    <div th:replace="~{fragments/layout :: sidebar}"></div>
+    <div class="wl-main">
+        <div th:replace="~{fragments/layout :: navbar}"></div>
+        <main class="wl-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+            <h1 class="h4 mb-3">Team attendance</h1>
+
+            <div class="wl-card mb-3">
+                <form method="get" th:action="@{/manager/team}" class="row g-2 align-items-end">
+                    <div class="col-auto">
+                        <label for="date" class="form-label">Date</label>
+                        <input type="date" class="form-control" id="date" name="date" th:value="${selectedDate}">
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-outline-primary">Apply</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="wl-card mb-3" th:if="${!staleSessions.isEmpty()}">
+                <h2 class="mb-2 text-warning">Missing clock-out</h2>
+                <p class="wl-muted">These sessions were never closed:</p>
+                <table class="table table-sm">
+                    <thead><tr><th>Employee</th><th>Work date</th><th>Clock-in</th></tr></thead>
+                    <tbody>
+                    <tr th:each="s : ${staleSessions}">
+                        <td th:text="${s.employee.fullName}">Name</td>
+                        <td th:text="${s.workDate}">date</td>
+                        <td th:text="${@timeFmt.dateTime(s.clockInAt)}">ts</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="wl-card">
+                <h2 class="mb-3">Attendance on <span th:text="${selectedDate}">date</span></h2>
+                <table class="table table-sm" th:if="${!attendance.isEmpty()}">
+                    <thead>
+                    <tr><th>Employee</th><th>In</th><th>Out</th><th>Break</th><th>Worked</th><th>Overtime</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="a : ${attendance}">
+                        <td th:text="${a.employee.fullName}">Name</td>
+                        <td th:text="${@timeFmt.time(a.clockInAt)}">09:00</td>
+                        <td th:text="${a.clockOutAt != null} ? ${@timeFmt.time(a.clockOutAt)} : '—'">—</td>
+                        <td th:text="${a.unpaidBreakMinutes + ' min'}">30 min</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(a.totalWorkedMinutes)}">8h</td>
+                        <td class="wl-hours" th:text="${@timeFmt.hoursMinutes(a.overtimeMinutes)}">0h</td>
+                        <td><span th:replace="~{fragments/layout :: badge(${a.status})}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <div class="wl-empty" th:if="${attendance.isEmpty()}">No team attendance records for this date.</div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

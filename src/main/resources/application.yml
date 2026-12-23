@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: workledger
+  datasource:
+    url: ${WL_DATABASE_URL:jdbc:postgresql://localhost:5432/workledger}
+    username: ${WL_DATABASE_USERNAME:workledger}
+    password: ${WL_DATABASE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  thymeleaf:
+    cache: false
+  servlet:
+    multipart:
+      max-file-size: 2MB
+  session:
+    cookie:
+      http-only: true
+      same-site: lax
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 1h
+
+server:
+  port: ${SERVER_PORT:8080}
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+workledger:
+  demo-data:
+    enabled: ${WL_DEMO_DATA:false}
+
+logging:
+  level:
+    root: INFO
+    com.workledger: INFO
